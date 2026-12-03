@@ -25,7 +25,7 @@ Prior to agent deployment, the Windows 11 client was joined to the enterprise do
 - Verified Active Directory domain reachability via network ping and name resolution tests.
 - Authenticated against domain credentials and successfully joined the workstation to the domain.
 
-<img src="images/image2.png" alt="Authenticated against domain credentials and successfully joined the workstation to the domain." width="750" />
+<img src="images/image2.jpeg" alt="Authenticated against domain credentials and successfully joined the workstation to the domain." width="750" />
 
 > *Figure 2: Successful authentication against domain credentials and workstation domain join.*
 
