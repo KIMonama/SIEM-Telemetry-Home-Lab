@@ -23,6 +23,8 @@ The objective of Module 3 is to provision a Windows Server virtual machine, conf
 
 To ensure stable network routing and local name resolution, the Windows Server was assigned a static IPv4 address within the lab subnet (`192.168.168.50`), a default gateway matching the network repeater (`192.168.168.1`), and a self-referencing DNS pointer (`127.0.0.1`) to support upcoming directory services. The system hostname was updated to `WIN-DC01`.
 
+<img src="images/image1.png" alt="Network adapter properties showing the static IPv4 configuration" width="750" />
+
 > *Network adapter properties showing the static IPv4 configuration, subnet mask, gateway, and local loopback DNS assignment.*
 
 ### 3.2 Active Directory Domain Services (AD DS) Promotion
@@ -32,17 +34,23 @@ The Active Directory Domain Services role was installed via Windows Server Manag
 - **Root Domain:** `soc.lab`
 - **NetBIOS Domain Name:** `SOC`
 
+<img src="images/image2.png" alt="Active Directory Domain Controller promotion wizard showing successful forest creation and prerequisite validation for `soc.lab`" width="750" />
+
 > *Active Directory Domain Controller promotion wizard showing successful forest creation and prerequisite validation for `soc.lab`.*
 
 ### 3.3 Domain Controller Prerequisites & Promotion
 
 Following directory options and DSRM password configuration, the prerequisite validation checks were executed to confirm the system's readiness to host domain services prior to final installation and system reboot.
 
+<img src="images/image3.png" alt="Prerequisites Check screen confirming successful validation prior to domain promotion" width="750" />
+
 > *Prerequisites Check screen confirming successful validation prior to domain promotion.*
 
 ### 3.4 Identity Management & Verification
 
 Following promotion and system reboot, the environment was verified using administrative management tools. A dedicated Organizational Unit (`LabUsers`) and an initial test account were provisioned to prepare for upcoming Windows Security event generation and telemetry auditing.
+
+<img src="images/image4.png" alt="Active Directory Users and Computers (ADUC) management console displaying the configured domain structure (`soc.lab`), the `LabUsers` OU, and test user objects." width="750" />
 
 > *Active Directory Users and Computers (ADUC) management console displaying the configured domain structure (`soc.lab`), the `LabUsers` OU, and test user objects.*
 
