@@ -18,6 +18,8 @@ To capture authentication events directly from the host operating system, a loca
 | Assigned Sourcetype | `syslog` | Standard Syslog data processing format |
 | Target Host | `ubuntu-server` | Hostname of the local Splunk instance |
 
+<img src="images/image1.png" alt="Active monitoring rule" width="750" />
+
 > *Active monitoring rule configured for `/var/log/auth.log` with sourcetype `syslog` and index `main`.*
 
 ## 3. Host Service & Verification Commands
@@ -55,6 +57,7 @@ To confirm that normal authentication events were successfully parsed and indexe
 ```spl
 index=main sourcetype=syslog
 ```
+img src="images/image2.png" alt="PL search results displaying live `/var/log/auth.log` events" width="750" />
 
 > *SPL search results displaying live `/var/log/auth.log` events (SSH, cron, and sudo sessions) indexed in real-time.*
 
@@ -63,6 +66,8 @@ index=main sourcetype=syslog
 To test threat detection capabilities, controlled authentication and privilege escalation failures were simulated directly on the host terminal:
 
 - Executed invalid sudo commands and simulated incorrect password entries to generate security exception logs.
+
+<img src="images/image3.png" alt="Host terminal output showing generated sudo password failures and unknown user validation errors" width="750" />
 
 > *Host terminal output showing generated sudo password failures and unknown user validation errors.*
 
@@ -75,6 +80,7 @@ To capture and isolate the simulated security events from the log stream, a targ
 ```spl
 index=main sourcetype=syslog "authentication failure" OR "INCORRECT PASSWORD" OR "failed"
 ```
+<img src="images/image4.png" alt="Splunk search results successfully capturing the simulated incorrect password attempts and pam_unix authentication failures" width="750" />
 
 > *Splunk search results successfully capturing the simulated incorrect password attempts and pam_unix authentication failures.*
 
