@@ -39,7 +39,10 @@ sudo resize2fs /dev/mapper/ubuntu--vg-ubuntu--lv
 ```
 
 - **Before expansion:** Root partition constrained to 19 GB (`3.7 GB` available).
+<img src="images/image1.png" alt="Before expansion: Root partition constrained to 19 GB (`3.7 GB` available)" width="750" />
+
 - **After expansion:** Root filesystem expanded to `~38 GB` total capacity.
+<img src="images/image2.png" alt="After expansion: Root filesystem expanded to `~38 GB` total capacity" width="750" />
 
 > *LVM partition analysis showing the initial 19 GB restriction alongside the final expanded ~38 GB filesystem capacity.*
 
@@ -60,12 +63,15 @@ server.socket_host = 0.0.0.0
 ```bash
 sudo ufw allow 8000/tcp
 ```
+<img src="images/image3.png" alt="erminal verification showing active Splunk daemon status, socket listening (`0.0.0.0:8000`), and active UFW firewall rule" width="750" />
 
 > *Terminal verification showing active Splunk daemon status, socket listening (`0.0.0.0:8000`), and active UFW firewall rule.*
 
 ## 4. Verification & Operational Status
 
 With storage constraints resolved, service bindings updated, and firewall rules enforced, Splunk Enterprise was configured to launch automatically on boot (`enable boot-start`). The web management console was successfully accessed from the host analyst workstation over local bridged networking at `http://<VM_IP>:8000`.
+
+<img src="images/image4.png" alt="Live Splunk Enterprise web interface running successfully on the local network" width="750" />
 
 > *Live Splunk Enterprise web interface running successfully on the local network.*
 
