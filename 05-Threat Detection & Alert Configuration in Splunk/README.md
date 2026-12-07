@@ -44,7 +44,7 @@ The search returned Windows Event ID `4625` records originating from `WinDC01`. 
 
 <img src="images/image1.png" alt="Splunk search results displaying individual Windows Event ID 4625 failed logon records." width="750" />
 
-> *Figure 1: [Insert caption describing the failed logon event table and the key fields displayed in Splunk.]*
+> *Figure 1: Splunk search results displaying Windows Event ID 4625 records from WinDC01, including account names, failure reasons, status codes, and source network addresses.*
 
 ### 3.2 Failed Logon Count Aggregation
 
@@ -63,7 +63,7 @@ The aggregation summarised the number of failed logon attempts across the monito
 
 <img src="images/image2.png" alt="Splunk statistics table showing failed logon counts grouped by host, account, failure reason, and source network address." width="750" />
 
-> *Figure 2: [Insert caption describing the aggregated failed logon counts and the fields used to group the results.]*
+> *Figure 2: Aggregated failed logon statistics grouped by host, account name, failure reason, and source network address, highlighting repeated authentication failures.*
 
 ## 4. Failed Logon Alert Configuration
 
@@ -73,9 +73,9 @@ The alert was created from the failed logon search using **Save As → Alert** i
 
 **Alert Configuration:**
 
-- **Alert Title:** `Windows Failed Logon Spike (4625) - WinDC01`
+- **Alert Title:** `Windows Failed Logon Spike (4625)`
 - **Alert Type:** Scheduled
-- **Execution Frequency:** Periodic schedule (e.g. every 5 or 15 minutes)
+- **Execution Frequency:** Periodic schedule (15 minutes)
 - **Search Time Range:** Matching lookback window (e.g. last 5 or 15 minutes)
 - **Trigger Condition:** Number of results greater than the configured threshold (e.g. more than 2 failed events).
 - **Trigger Action:** List in Triggered Alerts.
@@ -84,7 +84,7 @@ The configured threshold determines when the alert is triggered based on the num
 
 <img src="images/image3.png" alt="Splunk alert configuration page showing the failed logon detection alert settings." width="750" />
 
-> *Figure 3: [Insert caption describing the Splunk alert configuration, including its schedule, trigger condition, and configured actions.]*
+> *Figure 3: Splunk alert configuration for detecting repeated Windows Event ID 4625 failed logon attempts on WinDC01, including the alert schedule, trigger condition, and notification action.*
 
 ## 5. Remedial Actions & Incident Response
 
