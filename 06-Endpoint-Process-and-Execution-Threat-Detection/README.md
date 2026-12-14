@@ -3,37 +3,42 @@
 
 ## 1. Executive Summary
 
-This module demonstrates end-to-end endpoint threat detection, SPL hunting, alert engineering, and incident triage on a Windows Server Domain Controller (`WIN-DC01`) integrated with an Ubuntu-hosted **Splunk Enterprise SIEM**.
+This module documents end-to-end endpoint process monitoring, SPL threat hunting, scheduled detection engineering, and incident triage on a Windows Server Domain Controller (`WIN-DC01`) forwarding telemetry to an Ubuntu-hosted **Splunk Enterprise SIEM**.
 
-Using **Microsoft Sysmon (Event ID 1: Process Create)**, a controlled security simulation combining host and domain reconnaissance, Base64-encoded PowerShell execution, and shell-to-shell process chaining was performed on `WIN-DC01`.
+Using **Microsoft Sysmon (Event ID 1: Process Create)**, a controlled post-exploitation simulation combining host/domain discovery, Base64-encoded PowerShell execution, and shell-to-shell process chaining was performed on `WIN-DC01`.
 
-Three progressive Splunk Processing Language (SPL) queries were used to establish a parent-child process baseline, identify obfuscated command-line indicators, and reconstruct the execution timeline.
+Three progressive Splunk Processing Language (SPL) queries were executed to establish a parent-child process baseline, isolate obfuscated command-line flags, and reconstruct a chronological execution timeline.
 
-The resulting detection logic was converted into a scheduled high-severity Splunk detection rule (`SOC-WIN-002`), validated against synchronised scheduler intervals, and documented through a SOC Operational Triad and Incident Response / Blast Radius assessment.
+The hunt logic was converted into a scheduled high-severity Splunk alert (`SOC-WIN-002`), validated against time-synchronised scheduler runs, and documented through a formal SOC Operational Triad and Incident Response / Blast Radius assessment.
 
-## 2. Lab Architecture & Telemetry Baseline
+## 2. Step 1: Verify Sysmon Event ID 1 Logging & Baseline on `WIN-DC01`
 
 **Lab Environment:**
 
 - **Monitored Endpoint:** `WIN-DC01` (Windows Server / Domain Controller)
 - **Endpoint Telemetry Agent:** Microsoft Sysmon (Event ID 1: Process Create) and Splunk Universal Forwarder
-- **SIEM Platform:** Splunk Enterprise on Ubuntu Server
-- **Timezone:** `Africa/Johannesburg` (SAST / UTC+2)
+- **SIEM Platform:** Splunk Enterprise on Ubuntu Server (timezone synchronised to `Africa/Johannesburg`, SAST / UTC+2)
 - **Telemetry Pipeline:** `WIN-DC01` Sysmon Operational Log → Splunk Universal Forwarder → Splunk Indexer
 
-Prior to executing the simulated security activities, the baseline system state, clock synchronisation, and active Sysmon logging were verified on `WIN-DC01`.
+Before executing the simulated security activities, baseline system state, local system clock accuracy, and active `Microsoft-Windows-Sysmon/Operational` logging (Event ID 1) were verified on `WIN-DC01`.
 
-<img src="images/image1A.png" alt="WIN-DC01 console displaying the current system time." width="750" />
+**PowerShell Verification:**
 
-> *Figure 1: WIN-DC01 console displaying the current system time prior to the controlled security simulation.*
+```powershell
+Get-Service -Name *Sysmon*
+```
 
-<img src="images/image1b.png" alt="Windows Event Viewer displaying Sysmon operational logs." width="750" />
+<img src="images/image1A.png" alt="Clean WIN-DC01 console showing current time and baseline readiness." width="750" />
 
-> *Figure 2: Windows Event Viewer confirming active Sysmon Operational logging on WIN-DC01.*
+> *Figure 1: WIN-DC01 console displaying the current system time and baseline readiness before the controlled security simulation.*
 
-## 3. Controlled Threat Simulation (`WIN-DC01`)
+<img src="images/image1B.png" alt="Event Viewer on WIN-DC01 showing active Sysmon Event ID 1 Operational logs." width="750" />
 
-To generate realistic endpoint execution artefacts without introducing external malware binaries, three sequential techniques were executed from an elevated session on `WIN-DC01`.
+> *Figure 2: Windows Event Viewer confirming active Sysmon Event ID 1 process creation logging on WIN-DC01.*
+
+## 3. Step 2: Controlled Threat Simulation on `WIN-DC01`
+
+To generate realistic endpoint process-creation artefacts without introducing third-party malware binaries, three sequential techniques were executed from an elevated prompt on `WIN-DC01`.
 
 ### 3.1 System & Active Directory Discovery
 
@@ -49,7 +54,7 @@ nltest /dclist:
 
 **Objective:**
 
-Enumerates current token privileges, user accounts, and Domain Controller infrastructure. These activities represent common reconnaissance behaviour that may occur following initial access to a server.
+Enumerates current token privileges, local/domain user accounts, and Domain Controller infrastructure. These activities represent common initial reconnaissance actions following server access.
 
 ### 3.2 Obfuscated PowerShell Execution
 
@@ -63,17 +68,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand VwByAGkAdABlAC
 
 **Objective:**
 
-Demonstrates the use of an encoded PowerShell command-line argument. The Base64 payload decodes to:
-
-`Write-Host "Simulated SOC Test"`
-
-This provides a controlled example of command-line obfuscation for detection and investigation purposes.
+Bypasses local script execution policy and passes a Base64-encoded payload (`Write-Host "Simulated SOC Test"`) to simulate command-line obfuscation.
 
 ### 3.3 Shell-to-Shell Process Chaining
 
 **MITRE ATT&CK Mapping:** `T1059.003` → `T1059.001`
 
-The following command generated a `cmd.exe` to `powershell.exe` parent-child process relationship:
+The following command generated a `cmd.exe` → `powershell.exe` parent-child process relationship:
 
 ```powershell
 cmd.exe /c powershell.exe -Command "Get-Process | Select-Object -First 5"
@@ -81,19 +82,17 @@ cmd.exe /c powershell.exe -Command "Get-Process | Select-Object -First 5"
 
 **Objective:**
 
-Generates an explicit parent-child process relationship to validate process-tree visibility and support subsequent SPL investigation.
+Generates an explicit parent-child process relationship to validate process-tree tracking and visibility.
 
-<img src="images/image5.png" alt="Commands executed on WIN-DC01 during the controlled threat simulation." width="750" />
+<img src="images/image2.png" alt="Elevated terminal on WIN-DC01 showing the executed discovery, encoded PowerShell, and process-chaining commands." width="750" />
 
-> *Figure 3: PowerShell and command-line activities executed on WIN-DC01 during the controlled security simulation.*
+> *Figure 3: Elevated terminal on WIN-DC01 displaying the commands executed during the controlled threat simulation.*
 
 ## 4. SPL Threat Hunting & Timeline Reconstruction
 
-Three progressive SPL queries were used to investigate the Sysmon process creation telemetry collected from `WIN-DC01`.
+### 4.1 Step 3: SPL Query 1 — Parent-Child Process Baseline
 
-### 4.1 Query 1: Parent-Child Process Baseline
-
-The first query established routine process creation frequency on `WIN-DC01`. This provides a baseline for distinguishing normal administrative and service activity from potentially anomalous shell execution.
+Established baseline process execution counts on `WIN-DC01` to distinguish routine Windows background services from interactive shell and discovery binaries (`cmd.exe`, `powershell.exe`, `whoami.exe`, `net.exe`, `nltest.exe`).
 
 **Splunk SPL Query:**
 
@@ -103,54 +102,56 @@ index=* source="*Sysmon*" EventCode=1 host="WIN-DC01"
 | sort - count
 ```
 
-### 4.2 Query 2: Targeted Hunt for Encoded Commands & Discovery Utilities
+<img src="images/image3.png" alt="Splunk Search results showing the ParentImage and Image execution baseline on WIN-DC01." width="750" />
 
-The second query filtered Sysmon Event ID 1 telemetry for scripting interpreters invoking potentially obfuscated command-line arguments, as well as discovery utilities spawned by command shells.
+> *Figure 4: Splunk search results showing the parent and child process execution baseline on WIN-DC01.*
+
+### 4.2 Step 4: SPL Query 2 — Hunt Encoded Commands & Discovery Spawns
+
+Filtered Event ID 1 telemetry for scripting interpreters invoking potentially obfuscated flags (`-enc`, `-EncodedCommand`, `FromBase64String`, `Invoke-Expression`, `iex`) or reconnaissance utilities (`whoami.exe`, `nltest.exe`, `net.exe`, `net1.exe`) spawned by command shells.
 
 **Splunk SPL Query:**
 
 ```spl
-index=* source="*Sysmon*" EventCode=1 host="*WIN-DC01*"
-| eval img=lower(Image), pimg=lower(ParentImage), cmd=lower(CommandLine)
-| where (match(img, "\\\\(powershell|pwsh)\\.exe$") AND match(cmd, "(-enc|-encodedcommand|frombase64string|invoke-expression|\\biex\\b)"))
-   OR (match(img, "\\\\(whoami|nltest|net|net1)\\.exe$") AND match(pimg, "\\\\(cmd|powershell|wscript)\\.exe$"))
+index=* source="*Sysmon*" EventCode=1 host="WIN-DC01"
+(
+  (Image IN ("*\\powershell.exe", "*\\pwsh.exe", "*\\cmd.exe", "*\\wscript.exe", "*\\cscript.exe") AND CommandLine IN ("*-enc*", "*-EncodedCommand*", "*FromBase64String*", "*Invoke-Expression*", "*iex*"))
+  OR
+  (Image IN ("*\\whoami.exe", "*\\nltest.exe", "*\\net.exe", "*\\net1.exe") AND ParentImage IN ("*\\cmd.exe", "*\\powershell.exe", "*\\wscript.exe"))
+)
 | table _time, User, ParentImage, Image, CommandLine
 | sort _time
 ```
 
-### 4.3 Query 3: Chronological Execution Timeline
+<img src="images/image4.png" alt="Splunk hunt results isolating matched events with timestamps, users, parent processes, process images, and encoded command-line arguments." width="750" />
 
-The third query pivoted on `ProcessId`, `ParentProcessId`, and `_time` across the involved binaries to reconstruct the sequence of execution.
+> *Figure 5: Splunk targeted hunting results highlighting matched process executions, parent-child relationships, and the Base64 encoded PowerShell command.*
+
+### 4.3 Step 5: SPL Query 3 — Chronological Timeline Reconstruction
+
+Pivoted across involved binaries on `WIN-DC01` using `ProcessId`, `ParentProcessId`, and `_time` to reconstruct the sequence of process creations from start to finish.
 
 **Splunk SPL Query:**
 
 ```spl
-index=* source="*Sysmon*" EventCode=1 host="*WIN-DC01*" Image IN ("*\\cmd.exe", "*\\powershell.exe", "*\\whoami.exe", "*\\net.exe", "*\\net1.exe", "*\\nltest.exe")
+index=* source="*Sysmon*" EventCode=1 host="WIN-DC01" Image IN ("*\\cmd.exe", "*\\powershell.exe", "*\\whoami.exe", "*\\net.exe", "*\\net1.exe", "*\\nltest.exe")
 | table _time, User, ProcessId, ParentProcessId, ParentImage, Image, CommandLine
 | sort _time
 ```
 
-**Investigation Results:**
+<img src="images/image5A.png" alt="Commands executed on WIN-DC01 during timeline validation." width="750" />
 
-The queries provided visibility into process relationships, suspicious command-line arguments, and the chronological execution sequence on `WIN-DC01`.
+> *Figure 6: Commands executed on WIN-DC01 during timeline validation.*
 
-<img src="images/B.png" alt="Splunk SPL investigation results showing matched parent processes, child processes, command lines, and execution timeline." width="750" />
+<img src="images/imag5B.png" alt="Chronological SPL investigation results reconstructing parent-child execution order." width="750" />
 
-> *Figure 4: Splunk threat-hunting results displaying matched process relationships, command-line indicators, and the chronological execution timeline.*
+> *Figure 7: Chronological Splunk investigation results reconstructing the parent-child process execution sequence.*
 
-## 5. Detection Engineering (`SOC-WIN-002`)
+## 5. Detection Engineering & Alert Validation (`SOC-WIN-002`)
 
-### 5.1 Correlation & Aggregation SPL
+### 5.1 Step 6: Detection Correlation SPL & Scheduled Alert Rule
 
-The hunting query was extended using aggregation by `host` and `User` so related indicators within the detection window could be consolidated into a single actionable result.
-
-The query captures:
-
-- First and last observed event timestamps.
-- Parent process information.
-- Spawned process information.
-- Associated command-line arguments.
-- Total matching event count.
+The hunting logic was upgraded with case-insensitive regex matching and aggregation by `host` and `User`. This consolidates related indicators within a detection window into a single alert containing `first_seen`, `last_seen`, parent processes, spawned processes, and full command lines.
 
 **Splunk SPL Query:**
 
@@ -163,55 +164,53 @@ index=* source="*Sysmon*" EventCode=1 host="*WIN-DC01*"
 | convert ctime(first_seen) ctime(last_seen)
 ```
 
-<img src="images/6a.png" alt="Detection SPL query validated in Splunk Search before being saved as an alert." width="750" />
+<img src="images/image6A.png" alt="Detection SPL query validated in Splunk Search prior to saving as a scheduled alert." width="750" />
 
-> *Figure 5: Detection SPL query validated in Splunk Search before being configured as the SOC-WIN-002 scheduled alert.*
+> *Figure 8: Detection correlation SPL query validated in Splunk Search before being saved as the SOC-WIN-002 scheduled alert.*
 
-### 5.2 Alert Rule Configuration
+### 5.2 Alert Rule Parameters
 
 The validated detection query was saved as a scheduled Splunk alert.
 
-**Alert Configuration:**
-
-| Parameter | Configuration |
+| Parameter | Value |
 |---|---|
 | **Alert Rule ID / Title** | `SOC-WIN-002: Suspicious PowerShell or Discovery Execution on Windows Server` |
 | **Alert Type** | Scheduled |
-| **Cron Schedule** | `*/5 * * * *` (Every 5 minutes) |
+| **Cron Schedule** | `*/5 * * * *` — every 5 minutes |
 | **Search Lookback Window** | Last 15 minutes (`-15m@m` to `now`) |
 | **Trigger Condition** | Number of Results `> 0` |
-| **Severity** | `High` (Domain Controller asset criticality) |
+| **Severity** | `High` (elevated asset criticality: Domain Controller) |
 | **Trigger Actions** | Add to Triggered Alerts |
 
-<img src="images/6B.png" alt="Splunk alert configuration showing the cron schedule, lookback window, trigger threshold, and severity." width="750" />
+<img src="images/image6B.png" alt="Alert rule configuration modal showing alert title, cron schedule, lookback window, trigger condition, and High severity." width="750" />
 
-> *Figure 6: SOC-WIN-002 alert configuration showing the scheduled execution frequency, search lookback window, trigger condition, and High severity.*
+> *Figure 9: SOC-WIN-002 alert configuration showing the alert title, cron schedule, search lookback window, trigger condition, and High severity.*
 
-### 5.3 Engineering & Troubleshooting: Timezone and Scheduler Synchronisation
+### 5.3 Step 7: Confirm Alert Firing in Triggered Alerts
 
-During validation, ad-hoc searches returned matching events while scheduled alert triggers experienced delays due to an operating system and user-interface timezone mismatch between the Ubuntu host and Splunk's background scheduler (`SavedSplunker`).
+During validation, ad-hoc searches returned matching events while scheduled triggers initially lagged due to an operating system and user-interface timezone offset between the Ubuntu Splunk host and Splunk's background scheduler (`SavedSplunker`).
 
 The issue was addressed by:
 
 - Aligning the Ubuntu operating system timezone to `Africa/Johannesburg` using `timedatectl`.
-- Matching the Splunk Web user profile timezone.
+- Setting the Splunk Web user profile timezone to match.
 - Restarting `splunkd` to apply the changes.
 
-Following these adjustments, the cron schedule was synchronised and `SOC-WIN-002` triggered reliably according to its configured schedule.
+Following these adjustments, the cron schedule was synchronised. Re-running the test commands on `WIN-DC01` confirmed that `SOC-WIN-002` fired reliably on schedule under **Activity → Triggered Alerts**.
 
-<img src="images/image7.png" alt="Splunk Activity Triggered Alerts page displaying SOC-WIN-002 firing on schedule." width="750" />
+<img src="images/image7.png" alt="Splunk Activity Triggered Alerts showing SOC-WIN-002 firing on schedule." width="750" />
 
-> *Figure 7: Splunk Activity → Triggered Alerts showing SOC-WIN-002 successfully firing according to its scheduled detection interval.*
+> *Figure 10: Splunk Activity → Triggered Alerts showing SOC-WIN-002 successfully firing according to its scheduled detection interval.*
 
 ## 6. SOC Operational Triad & Incident Response Report
 
-### 6.1 Operational Triad Alignment
+### 6.1 SOC Operational Triad
 
 The detection and investigation workflow demonstrates the relationship between People, Process, and Technology within a Security Operations Centre (SOC).
 
-- **People:** Tier 1/Tier 2 SOC Analyst triaged the triggered alert, decoded the Base64 command payload, verified the authorisation context with the lab/system owner, and documented blast-radius findings.
-- **Process:** Followed structured incident triage: validate telemetry → inspect parent-child lineage → decode obfuscated arguments → scope affected hosts/accounts → classify and tune.
-- **Technology:** `WIN-DC01` Sysmon (Event ID 1) provided granular process and command-line visibility. Splunk Enterprise executed the scheduled correlation rule (`SOC-WIN-002`) and surfaced the alert in the analyst queue.
+- **People:** SOC Analyst triaged the triggered alert, decoded the Base64 command payload, confirmed authorisation context with the system/lab owner, and documented blast-radius findings.
+- **Process:** Followed structured incident triage: validate telemetry → inspect parent-child process lineage → decode obfuscated arguments → scope affected hosts and accounts → classify and tune.
+- **Technology:** `WIN-DC01` Sysmon (Event ID 1) captured granular process creation and command-line telemetry. Splunk Enterprise executed scheduled correlation (`SOC-WIN-002`) and surfaced the alert in Triggered Alerts.
 
 ### 6.2 SOC Incident Response & Blast Radius Report
 
@@ -224,18 +223,17 @@ The following report documents the investigation findings, affected assets, obse
 | **Incident ID** | `INC-2026-WIN-002` |
 | **Alert Rule Triggered** | `SOC-WIN-002: Suspicious PowerShell or Discovery Execution on Windows Server` |
 | **Severity / Priority** | `High` (Tier 0 / Domain Controller Asset) |
-| **Detection Timestamp** | December 13–14, 2026 (SAST / UTC+2) |
-| **MITRE ATT&CK Mapping** | `T1059.001`, `T1059.003`, `T1027`, `T1033`, `T1087.002` |
+| **MITRE ATT&CK Mapping** | `T1059.001` (PowerShell), `T1059.003` (Windows Command Shell), `T1027` (Obfuscated Files or Information), `T1033` (System Owner/User Discovery), `T1087.002` (Domain Account Discovery) |
 | **Final Classification** | **True Positive — Authorised Security Testing (Purple-Team Lab Simulation)** |
 
-#### 6.2.1 Incident Summary
+#### 6.2.1 What Happened (Incident Summary)
 
-Splunk detection rule `SOC-WIN-002` triggered after identifying a sequence of host and domain reconnaissance commands (`whoami /all`, `net user`, `nltest /dclist:`), a Base64-encoded PowerShell execution (`-EncodedCommand`), and a `cmd.exe` → `powershell.exe` child process spawn on `WIN-DC01`.
+`SOC-WIN-002` fired on schedule after detecting reconnaissance commands (`whoami /all`, `net user`, `nltest /dclist:`), a Base64-encoded PowerShell execution (`-EncodedCommand`), and a `cmd.exe` → `powershell.exe` child process spawn on `WIN-DC01`.
 
-#### 6.2.2 Affected Assets, Accounts & Observed Artefacts
+#### 6.2.2 Who & What Was Involved
 
 - **Affected Host(s):** `WIN-DC01` (Single Windows Server / Domain Controller).
-- **User Account(s) Involved:** Elevated administrative session on `WIN-DC01` used to execute the simulation (`User` field captured in Sysmon Event ID 1).
+- **User Account(s) Involved:** Elevated administrative session on `WIN-DC01` used to run the simulation (`User` field captured in Sysmon Event ID 1).
 
 **Processes & Command-Line Artefacts:**
 
@@ -243,26 +241,27 @@ Splunk detection rule `SOC-WIN-002` triggered after identifying a sequence of ho
 - **Child Binaries:** `whoami.exe`, `net.exe`, `nltest.exe`, `powershell.exe`
 - **Encoded Payload:**
 
-  `VwByAGkAdABlAC0ASABvAHMAdAAgACIAUwBpAG0AdQBsAGEAdABlAGQAIABTAG8AQwAgAFQAZQBzAHQAIg=`
+  `VwByAGkAdABlAC0ASABvAHMAdAAgACIAUwBpAG0AdQBsAGEAdABlAGQAIABTAG8AQwAgAFQAZQBzAHQAIgA=`
 
-  Decoded result: `Write-Host "Simulated SOC Test"`
+  **Decoded Result:** `Write-Host "Simulated SOC Test"`
 
 #### 6.2.3 Blast Radius & Scope Assessment
 
-- **Host Containment Scope:** **Isolated to `WIN-DC01`.** No lateral movement indicators, remote service creation, or matching process executions appeared on other lab systems.
-- **Account & Privilege Impact:** **No unauthorised credential access, account creation, or privilege modification observed.** `whoami /all` and `net user` performed read-only enumeration; no `net user /add` or group-membership changes occurred.
-- **Payload & Persistence Impact:** **No persistence mechanisms or malicious payloads detected.** Base64 decoding confirmed benign console output (`Simulated SOC Test`), with no external C2 network connections, scheduled tasks, registry run-key modifications, or dropped files.
-- **Operational Impact:** **None.** Domain Controller availability and services remained uninterrupted throughout the test window.
+- **Host Scope:** **Contained to `WIN-DC01` only.** No lateral movement indicators, remote service creation, or matching process executions appeared on other lab hosts.
+- **Account & Privilege Impact:** **No unauthorised account creation, group changes, or privilege escalation observed.** `whoami /all` and `net user` performed read-only enumeration.
+- **Payload & Persistence Impact:** **No persistence mechanisms or malicious payloads were dropped.** Decoded output was strictly benign (`Simulated SOC Test`), with no external C2 connections, scheduled tasks, registry run-key edits, or dropped binaries.
+- **Operational Impact:** **None.** Domain Controller availability and services remained uninterrupted throughout testing.
 
-#### 6.2.4 Containment, Eradication & Detection Hardening Recommendations
+#### 6.2.4 Containment, Eradication & Detection Tuning Recommendations
 
 **Containment & Eradication:**
 
-No host isolation or credential reset was required, as all observed artefacts mapped directly to authorised detection-engineering validation.
+No host isolation or credential reset was needed, as all artefacts mapped directly to authorised detection validation.
 
-**Detection & Hardening Recommendations:**
+**Tuning & Hardening:**
 
-1. Maintain `-EncodedCommand` and `-ExecutionPolicy Bypass` alerts on `WIN-DC01` at **High** severity, as Domain Controllers rarely require Base64-encoded interactive PowerShell during routine administration.
-2. Enable **PowerShell Script Block Logging (Event ID 4104)** alongside Sysmon Event ID 1 so multi-stage decoded script contents are captured automatically, including when nested inside functions.
-3. Enforce consistent NTP and timezone configuration across all Windows endpoints and the Splunk indexer to prevent alert-window drift.
+1. Keep `-EncodedCommand` and `-ExecutionPolicy Bypass` detections on `WIN-DC01` at **High** severity due to the criticality of a Domain Controller.
+2. Enable **PowerShell Script Block Logging (Event ID 4104)** alongside Sysmon Event ID 1 so multi-stage decoded script blocks are recorded automatically.
+3. Maintain synchronised NTP and timezone settings across all Windows endpoints and the Splunk indexer to prevent alert-window drift.
+
 
