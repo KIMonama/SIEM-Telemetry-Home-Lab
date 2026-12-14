@@ -29,8 +29,8 @@ Each phase of the lab is documented in its own dedicated module directory with c
 | **[Module 02](./02-linux-auth-ingestion/README.md)** | **Local Linux Authentication Log Ingestion & Validation** | Onboarding `/var/log/auth.log` & `syslog`, validating sourcetypes, and detecting SSH brute-force attempts | ✅ Complete |
 | **[Module 03](./03-windows-ad-domain-controller/README.md)** | **Windows Server & Active Directory Domain Controller Setup** | Provisioning `WIN-DC01`, configuring DNS/OUs, enabling Advanced Audit Policy, and joining endpoints | ✅ Complete |
 | **[Module 04](./04-endpoint-telemetry-splunk/README.md)** | **Endpoint Telemetry Architecture & SIEM Integration** | Deploying Sysmon and Splunk Universal Forwarders across Windows hosts and verifying live event indexing | ✅ Complete |
-| **[Module 05](./05-splunk-detection-engineering/README.md)** | **Detection Engineering & Custom SPL Alert Rules** | Writing correlation searches for brute-force, encoded PowerShell, AD recon, and privilege escalation mapped to MITRE ATT&CK | 🔄 In Progress |
-| **[Module 06](./06-attack-simulation-ir/README.md)** | **Threat Simulation & SOC Incident Response Workflow** | Executing controlled attack scenarios, triaging triggered alerts, reconstructing timelines, and writing containment playbooks | 🔄 In Progress |
+| **[Module 05](./05-identity-and-authentication-threat-detection/README.md)** | **Identity & Authentication Threat Detection** | Detecting failed logons (`EventCode=4625`) and brute-force activity in Splunk with scheduled alerts mapped to MITRE ATT&CK (`T1110`) | ✅ Complete |
+| **[Module 06](./06-endpoint-process-and-execution-threat-detection/README.md)** | **Endpoint Process & Execution Threat Detection** | Hunting discovery, `-EncodedCommand` PowerShell, and `cmd.exe` -> `powershell.exe` chaining via Sysmon (`EventCode=1`), validating `SOC-WIN-002` alerts, and reporting blast radius | ✅ Complete |
 
 ---
 
